@@ -1270,6 +1270,8 @@ tr:hover td{background:#f8f9ff}
         <option value="Herramientas y equipo">Herramientas y equipo</option>
         <option value="Prestamos o adelantos a socios">Prestamos o adelantos a socios</option>
         <option value="Ajuste de caja">Ajuste de caja (no es gasto)</option>
+        <option value="Pago de prestamo recibido">Pago de prestamo recibido (no es gasto)</option>
+        <option value="Intereses de prestamos">Intereses de prestamos</option>
         <option value="Otras compras">Otras compras</option>
         <option value="Otros servicios">Otros servicios</option>
       </select>
@@ -1779,6 +1781,8 @@ tr:hover td{background:#f8f9ff}
           <option value="Herramientas y equipo">Herramientas y equipo</option>
         <option value="Prestamos o adelantos a socios">Prestamos o adelantos a socios</option>
         <option value="Ajuste de caja">Ajuste de caja (no es gasto)</option>
+        <option value="Pago de prestamo recibido">Pago de prestamo recibido (no es gasto)</option>
+        <option value="Intereses de prestamos">Intereses de prestamos</option>
         <option value="Otras compras">Otras compras</option>
           <option value="Otros servicios">Otros servicios</option>
           <option value="Ingreso por ventas">Ingreso por ventas</option>
@@ -5962,7 +5966,7 @@ function mostrarGastosDetalle(mesGas,anioGas,soloOperativos){
   var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   var gastosRows=cont.filter(function(c){
     if(!c.egr||c.egr<=0)return false;
-    if(c.categoria==='Ajuste de caja')return false; // el ajuste de caja no es un gasto
+    if(noEsGasto(c.categoria))return false; // el ajuste de caja y el pago de prestamos no son gastos
     if(soloOperativos==='equipo'){if(tipoGasto(c.categoria)!=='equipo')return false;}
     else if(soloOperativos&&!esGastoOperativo(c))return false;
     var p=(normFechaGlobal(c.fecha)||c.fecha||'').split('/');
@@ -6559,8 +6563,12 @@ function tipoGasto(cat){
   if(CATS_EQUIPO.indexOf(cat)>=0)return 'equipo';
   if(CATS_PRESTAMO.indexOf(cat)>=0)return 'prestamo';
   if(cat==='Ajuste de caja')return 'ajuste'; // solo cuadra el saldo de la caja: no es gasto ni afecta la ganancia
+  if(cat==='Pago de prestamo recibido')return 'deuda'; // devolver plata que le prestaron al negocio: sale de caja, pero no es gasto
+  // OJO: los "Intereses de prestamos" si son gasto (quedan como operativo)
   return 'operativo';
 }
+// Movimientos que sacan plata de la caja pero NO son gasto del negocio
+function noEsGasto(cat){var t=tipoGasto(cat);return t==='ajuste'||t==='deuda';}
 function esGastoOperativo(c){return !!c&&c.egr>0&&tipoGasto(c.categoria)==='operativo';}
 // Lo que se resta para llegar a la GANANCIA NETA: gastos del dia a dia + inversion en herramientas/equipo
 // (la mercancia ya esta en el costo de cada venta; los prestamos a socios deben volver)
@@ -6590,12 +6598,12 @@ function datosMesSalud(mes,anio){
   var movs=cont.filter(function(c){return enMes(c.fecha);});
   var ingresos=movs.reduce(function(s,c){return s+(c.ing||0);},0);
   function sumaTipo(t){return movs.filter(function(c){return c.egr>0&&tipoGasto(c.categoria)===t;}).reduce(function(s,c){return s+(c.egr||0);},0);}
-  var mercancia=sumaTipo('mercancia'),equipo=sumaTipo('equipo'),prestamos=sumaTipo('prestamo'),ajustes=sumaTipo('ajuste');
+  var mercancia=sumaTipo('mercancia'),equipo=sumaTipo('equipo'),prestamos=sumaTipo('prestamo'),ajustes=sumaTipo('ajuste'),deudas=sumaTipo('deuda');
   var operativos=sumaTipo('operativo');
   var inversion=mercancia+equipo;
   return {ventas:ventasM.length,vendido:vendido,bruta:bruta,margen:vendido>0?bruta/vendido*100:0,
     ingresos:ingresos,operativos:operativos,inversion:inversion,mercancia:mercancia,equipo:equipo,prestamos:prestamos,
-    caja:ingresos-operativos-inversion-prestamos-ajustes,operativa:bruta-operativos,
+    caja:ingresos-operativos-inversion-prestamos-ajustes-deudas,deudas:deudas,operativa:bruta-operativos,
     neta:bruta-operativos-equipo,hayMovs:ventasM.length>0||movs.length>0};
 }
 var saludDetalleAbierto=false;
@@ -6684,6 +6692,7 @@ function renderSaludNegocio(mes,anio){
       frases.push('Se compraron '+fmt(d.mercancia)+' en mercancia.');
     }
     if(d.equipo>0)frases.push('Las ventas menos los gastos del dia a dia dejaron '+plata(d.operativa)+', y se invirtieron '+fmt(d.equipo)+' en herramientas y equipo: esa inversion ya esta restada de la ganancia neta.');
+    if(d.deudas>0)frases.push('Se pagaron '+fmt(d.deudas)+' de prestamos que le hicieron al negocio. Sale de la caja, pero no es gasto, por eso no baja la ganancia.');
     if(d.prestamos>0)frases.push('Se prestaron o adelantaron '+fmt(d.prestamos)+' a socios. Es plata que debe volver, por eso no se resta de la ganancia.');
   }
   // Avisos
@@ -6692,8 +6701,8 @@ function renderSaludNegocio(mes,anio){
   if(d.hayMovs&&d.operativa<=0&&d.bruta>0)avisos.push('Los gastos del dia a dia ('+fmt(d.operativos)+') fueron mas que lo que dejaron las ventas ('+fmt(d.bruta)+'). Toca revisar gastos o vender mas.');
   var contado=ven.filter(function(v){return enMes(v.fecha)&&v.pago==='EFECTIVO';}).reduce(function(s,v){return s+(v.total||0);},0);
   if(d.vendido>0&&(d.vendido-contado)/d.vendido>=0.6&&cob.total>0)avisos.push('El '+Math.round((d.vendido-contado)/d.vendido*100)+'% de lo vendido fue a credito. Hoy te deben '+fmt(cob.total)+': cobrar a tiempo es lo mas importante.');
-  var gastoRaro=cont.filter(function(c){return enMes(c.fecha)&&c.egr>=500000&&CATS_INVERSION.indexOf(c.categoria)<0&&['Arriendo','Salarios o Bonificacion'].indexOf(c.categoria)<0;}).sort(function(a,b){return b.egr-a.egr;})[0];
-  if(gastoRaro)avisos.push('Hay un gasto grande de '+fmt(gastoRaro.egr)+' ("'+(gastoRaro.desc||'')+'") contado como gasto del dia a dia. Si fue compra de mercancia para vender, en Contable cambiale la categoria a "Compra de mercancia"; si fue un prestamo a un socio, a "Prestamos o adelantos a socios".');
+  var gastoRaro=cont.filter(function(c){return enMes(c.fecha)&&c.egr>=500000&&esGastoOperativo(c)&&['Arriendo','Salarios o Bonificacion'].indexOf(c.categoria)<0;}).sort(function(a,b){return b.egr-a.egr;})[0];
+  if(gastoRaro)avisos.push('Hay un gasto grande de '+fmt(gastoRaro.egr)+' ("'+(gastoRaro.desc||'')+'") contado como gasto del dia a dia. Si fue compra de mercancia para vender, en Contable cambiale la categoria a "Compra de mercancia"; si fue un prestamo a un socio, a "Prestamos o adelantos a socios"; si fue para devolver un prestamo que le hicieron al negocio, a "Pago de prestamo recibido".');
 
   // Detalle (la tarjeta de numeros de antes)
   var blk='flex:1;min-width:190px;background:#faf7f2;border:1px solid #d3c1a8;border-radius:10px;padding:14px;cursor:pointer';
@@ -6719,6 +6728,7 @@ function renderSaludNegocio(mes,anio){
         '<div style="'+sub+'">Mercancia: '+fmt(d.mercancia)+'</div>'+
         (d.equipo>0?'<div style="'+sub+'">Herramientas y equipo: '+fmt(d.equipo)+'</div>':'')+
         (d.prestamos>0?'<div style="'+sub+'">Prestamos a socios: '+fmt(d.prestamos)+'</div>':'')+
+        (d.deudas>0?'<div style="'+sub+'">Pago de prestamos recibidos: '+fmt(d.deudas)+'</div>':'')+
         '<div style="font-size:11px;color:#252627;margin-top:6px;font-weight:600">Saldo total en caja: '+plata(saldoHist)+'</div>'+
       '</div>'+
       '<div style="'+blk+'" onclick="goTab(\'carteraglobal\')" title="Ir a Cartera global">'+
@@ -6828,7 +6838,7 @@ function renderRes(){
     var p=(normFechaGlobal(c.fecha)||'').split('/');
     return p.length===3&&(+p[1]-1)===mesActual&&+p[2]===anioActual;
   });
-  var gas=gastosMesRows.filter(function(c){return c.categoria!=='Ajuste de caja';}).reduce(function(s,c){return s+(c.egr||0);},0);
+  var gas=gastosMesRows.filter(function(c){return !noEsGasto(c.categoria);}).reduce(function(s,c){return s+(c.egr||0);},0);
   // Gastos operativos = gastos del mes SIN contar compra de mercancia (esa ya esta descontada en la ganancia bruta via el costo del articulo)
   var gastosOperativos=gastosMesRows.filter(esGastoOperativo).reduce(function(s,c){return s+(c.egr||0);},0);
   var inversionEquipo=gastosMesRows.filter(function(c){return tipoGasto(c.categoria)==='equipo';}).reduce(function(s,c){return s+(c.egr||0);},0);
@@ -6964,7 +6974,7 @@ function renderRes(){
     var gastosPorMes={};
     cont.forEach(function(c){
       if(!c.egr||c.egr<=0)return;
-      if(c.categoria==='Ajuste de caja')return; // el ajuste de caja no es un gasto del mes
+      if(noEsGasto(c.categoria))return; // el ajuste de caja y el pago de prestamos no son gastos del mes
       var p=(normFechaGlobal(c.fecha)||c.fecha||'').split('/');
       if(p.length!==3)return;
       var gk=(+p[1])+'/'+(+p[2]);
@@ -8319,7 +8329,7 @@ function renderContableCategorias(mesV,anioV,idDestino){
   cont.forEach(function(c){
     if(!c.egr||c.egr<=0)return;
     if(c.categoria==='Ingreso por ventas')return; // por seguridad, no deberia tener egr
-    if(c.categoria==='Ajuste de caja')return; // el ajuste de caja no es un gasto
+    if(noEsGasto(c.categoria))return; // el ajuste de caja y el pago de prestamos no son gastos
     var p=(normFechaGlobal(c.fecha)||c.fecha||'').split('/');
     if(p.length!==3||(mesActualCat>=0&&((+p[1]-1)!==mesActualCat||+p[2]!==anioActualCat)))return;
     var cat=c.categoria&&c.categoria.trim()?c.categoria:null;
