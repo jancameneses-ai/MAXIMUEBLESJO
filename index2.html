@@ -811,7 +811,10 @@ tr:hover td{background:#f8f9ff}
       <button class="btn bgold" onclick="addArt()" style="padding:9px 22px">Agregar articulo</button>
     </div>
     <div class="card"><h2>Stock de articulos</h2>
-      <input type="text" id="inv-search" placeholder="Buscar articulo..." oninput="renderInv()" class="noup" style="margin-bottom:12px;text-transform:none">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+        <input type="text" id="inv-search" placeholder="Buscar articulo..." oninput="renderInv()" class="noup" style="text-transform:none;flex:1;min-width:180px;margin:0">
+        <button class="btn bgold" onclick="abrirListaPrecios()" style="white-space:nowrap;padding:9px 16px">&#128424; Lista de precios</button>
+      </div>
       <div style="overflow-x:auto"><table><thead id="ith"></thead><tbody id="itb"></tbody></table></div>
       <div id="inv-pag"></div>
     </div>
@@ -1921,6 +1924,29 @@ tr:hover td{background:#f8f9ff}
 
 
 <!-- CONFIRMAR ACCION (copias de seguridad) -->
+
+<!-- LISTA DE PRECIOS PARA IMPRIMIR -->
+<div class="mb" id="m-lista-precios">
+  <div class="md" style="max-width:460px">
+    <h3>Lista de precios para imprimir</h3>
+    <div style="font-size:12px;color:#666;margin-bottom:14px;line-height:1.5">Se arma un PDF con el nombre y el precio de venta de cada articulo, en una tabla compacta (caben unos 34 por hoja), lista para imprimir o enviar por WhatsApp. No muestra costos.</div>
+    <div style="display:flex;flex-direction:column;gap:9px;margin-bottom:14px;font-size:13px">
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" id="lp-con-stock" checked onchange="lpActualizarConteo()" style="width:16px;height:16px"> Solo articulos con stock disponible</label>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" id="lp-promo" checked style="width:16px;height:16px"> Mostrar precio de promocion (si tiene)</label>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" id="lp-codigo" style="width:16px;height:16px"> Mostrar codigo del articulo</label>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" id="lp-stock" style="width:16px;height:16px"> Mostrar cantidad disponible</label>
+      <div><label>Ordenar por</label>
+        <select id="lp-orden"><option value="nombre">Nombre (A a Z)</option><option value="precio-asc">Precio (menor a mayor)</option><option value="precio-desc">Precio (mayor a menor)</option></select></div>
+      <div><label>Titulo de la lista</label><input type="text" id="lp-titulo" value="Lista de precios" class="noup" style="text-transform:none"></div>
+    </div>
+    <div id="lp-conteo" style="font-size:12px;color:#a87034;font-weight:600;margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn bgray" onclick="cm('m-lista-precios')" style="padding:9px 16px">Cancelar</button>
+      <button class="btn bgreen" id="lp-btn" onclick="generarListaPrecios()" style="padding:9px 16px">Descargar PDF</button>
+    </div>
+  </div>
+</div>
+
 <div class="mb" id="m-confirmar">
   <div class="md" style="max-width:440px">
     <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px">
@@ -9258,6 +9284,117 @@ function sinConexionActiva(){
 }
 
 
+
+// ══════════ LISTA DE PRECIOS PARA IMPRIMIR (PDF con foto) ══════════
+function lpArticulos(){
+  var conStock=g('lp-con-stock')?g('lp-con-stock').checked:true;
+  var orden=g('lp-orden')?g('lp-orden').value:'nombre';
+  var lista=inv.filter(function(a){
+    if(!a||!a.art)return false;
+    if(conStock&&!((+a.stk||0)>0))return false;
+    return true;
+  });
+  lista.sort(function(x,y){
+    if(orden==='precio-asc')return precioVentaActual(x)-precioVentaActual(y);
+    if(orden==='precio-desc')return precioVentaActual(y)-precioVentaActual(x);
+    return String(x.art).localeCompare(String(y.art),'es');
+  });
+  return lista;
+}
+function lpActualizarConteo(){var n=lpArticulos().length;var el=g('lp-conteo');if(el)el.textContent=n?('Saldran '+n+' articulo'+(n===1?'':'s')+' en la lista'):'No hay articulos con esas opciones';}
+function abrirListaPrecios(){
+  if(!inv.length){toast('No hay articulos en el inventario',1);return;}
+  lpActualizarConteo();
+  g('m-lista-precios').classList.add('open');
+}
+function generarListaPrecios(){
+  if(!window.jspdf||!window.jspdf.jsPDF){toast('El generador de PDF aun esta cargando, intenta de nuevo en un momento',1);return;}
+  var lista=lpArticulos();
+  if(!lista.length){toast('No hay articulos con esas opciones',1);return;}
+  var verPromo=g('lp-promo').checked,verCod=g('lp-codigo').checked,verStock=g('lp-stock').checked;
+  var titulo=(g('lp-titulo').value||'Lista de precios').trim();
+  var btn=g('lp-btn');if(btn){btn.disabled=true;btn.textContent='Armando PDF...';}
+  setTimeout(function(){
+    try{
+      var doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+      var W=210,H=297,M=12;
+      var CARBON=[37,38,39],CAFE=[168,112,52],CREMA=[247,242,234],LINEA=[226,213,195];
+      var fechaTxt=fmtFechaDDMMYYYY(new Date());
+      var FILA=7.2,y=0,pagina=0;
+      // columnas: # | (codigo) | articulo | (disponibles) | precio
+      var xNum=M+2,xCod=M+11,xArt=verCod?M+33:M+11,xDisp=W-M-48,xPrecio=W-M-2;
+      var anchoArt=(verStock?xDisp-12:W-M-50)-xArt;
+      function encabezado(){
+        pagina++;
+        doc.setFillColor(CARBON[0],CARBON[1],CARBON[2]);doc.rect(0,0,W,24,'F');
+        try{doc.addImage(LOGO,'JPEG',M,3.5,23,17);}catch(e){}
+        doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);
+        doc.text(titulo.toUpperCase(),M+28,11);
+        doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(212,163,115);
+        doc.text('Maximuebles JO  ·  Orito, Putumayo  ·  Tel: 313 311 4598',M+28,16.5);
+        doc.setTextColor(200,200,200);doc.text('Precios vigentes al '+fechaTxt,M+28,21);
+        y=29;
+        doc.setFillColor(CREMA[0],CREMA[1],CREMA[2]);doc.rect(M,y,W-2*M,7,'F');
+        doc.setDrawColor(CAFE[0],CAFE[1],CAFE[2]);doc.setLineWidth(0.5);doc.line(M,y+7,W-M,y+7);
+        doc.setTextColor(CARBON[0],CARBON[1],CARBON[2]);doc.setFont('helvetica','bold');doc.setFontSize(8);
+        doc.text('#',xNum,y+4.8);
+        if(verCod)doc.text('CODIGO',xCod,y+4.8);
+        doc.text('ARTICULO',xArt,y+4.8);
+        if(verStock)doc.text('DISP.',xDisp,y+4.8,{align:'center'});
+        doc.text('PRECIO',xPrecio,y+4.8,{align:'right'});
+        y+=7;
+      }
+      function pie(){
+        doc.setDrawColor(LINEA[0],LINEA[1],LINEA[2]);doc.setLineWidth(0.3);doc.line(M,H-12,W-M,H-12);
+        doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(140,130,120);
+        doc.text('Precios sujetos a cambio sin previo aviso.',M,H-7.5);
+        doc.text('Pagina '+pagina,W-M,H-7.5,{align:'right'});
+      }
+      encabezado();
+      lista.forEach(function(a,i){
+        // nombre: maximo 2 lineas (si es muy largo la fila crece un poco)
+        doc.setFont('helvetica','bold');doc.setFontSize(9);
+        var lineas=doc.splitTextToSize(String(a.art),anchoArt).slice(0,2);
+        var alto=lineas.length>1?FILA+3.6:FILA;
+        if(y+alto>H-15){pie();doc.addPage();encabezado();}
+        if(i%2===1){doc.setFillColor(251,248,243);doc.rect(M,y,W-2*M,alto,'F');}
+        doc.setDrawColor(LINEA[0],LINEA[1],LINEA[2]);doc.setLineWidth(0.2);doc.line(M,y+alto,W-M,y+alto);
+        var base=y+alto/2+1.2-(lineas.length>1?1.8:0);
+        doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(150,140,130);
+        doc.text(String(i+1),xNum,y+alto/2+1.2);
+        if(verCod)doc.text(String(a.cod||''),xCod,y+alto/2+1.2);
+        if(verStock){doc.setFontSize(8.5);doc.setTextColor(100,95,90);doc.text(String(+a.stk||0),xDisp,y+alto/2+1.2,{align:'center'});}
+        doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(CARBON[0],CARBON[1],CARBON[2]);
+        doc.text(lineas,xArt,base);
+        var promo=verPromo?promoActiva(a):null;
+        if(promo){
+          doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(192,57,43);
+          var pTxt=fmt(promo.precio);doc.text(pTxt,xPrecio,y+alto/2+1.3,{align:'right'});
+          var wP=doc.getTextWidth(pTxt);
+          doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(150,140,130);
+          var antes=fmt(a.venta);var xA=xPrecio-wP-3;doc.text(antes,xA,y+alto/2+1.1,{align:'right'});
+          var wA=doc.getTextWidth(antes);doc.setDrawColor(150,140,130);doc.setLineWidth(0.25);doc.line(xA-wA,y+alto/2+0.3,xA,y+alto/2+0.3);
+        }else{
+          doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(CAFE[0],CAFE[1],CAFE[2]);
+          doc.text(fmt(a.venta||0),xPrecio,y+alto/2+1.3,{align:'right'});
+        }
+        y+=alto;
+      });
+      if(verPromo&&lista.some(function(a){return promoActiva(a);})){
+        if(y+8>H-15){pie();doc.addPage();encabezado();}
+        doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(192,57,43);
+        doc.text('Los precios en rojo son de promocion (el precio tachado es el normal).',M,y+5);
+      }
+      pie();
+      var nombre='Lista_de_precios_Maximuebles_'+fechaTxt.split('/').reverse().join('-')+'.pdf';
+      doc.save(nombre);
+      cm('m-lista-precios');
+      toast('Lista de precios descargada ('+lista.length+' articulos)');
+      try{logActividad('Inventario','Descargo la lista de precios ('+lista.length+' articulos)');}catch(e){}
+    }catch(e){console.error(e);toast('No se pudo armar el PDF: '+e.message,1);}
+    if(btn){btn.disabled=false;btn.textContent='Descargar PDF';}
+  },60);
+}
 function cm(id){
   var el=document.getElementById(id);
   if(el)el.classList.remove('open');
