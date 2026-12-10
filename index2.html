@@ -537,6 +537,9 @@ tr:hover td{background:#f8f9ff}
     <div class="sitem" onclick="goTab('historial',this)">
       <div class="sicon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
       <span class="slbl">Historial</span></div>
+    <div class="sitem" onclick="goTab('fabricacion',this)">
+      <div class="sicon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 12l-8.5 8.5a2.12 2.12 0 0 1-3-3L12 9"/><path d="M17.64 15L22 10.64"/><path d="M20.91 11.7l-1.25-1.25a2 2 0 0 1-.59-1.41V7.83L15.36 4.1A5 5 0 0 0 11.83 2.6H9l1 1a4 4 0 0 1 1.12 3.04L11 7l2 2h1.17a2 2 0 0 1 1.42.59l1.25 1.25"/></svg></div>
+      <span class="slbl">Fabricacion</span></div>
     <div class="sitem" onclick="goTab('clientes',this)">
       <div class="sicon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
       <span class="slbl">Clientes</span></div>
@@ -620,6 +623,11 @@ tr:hover td{background:#f8f9ff}
               <span style="font-size:16px;font-weight:700;color:#252627" id="carrito-total">$0</span>
             </div>
           </div>
+          <div id="fab-banner" style="display:none;background:#fff8ef;border:1.5px solid #d4a373;border-radius:10px;padding:10px 12px;font-size:12px;color:#6b4420;margin-top:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b id="fab-banner-txt">Fabricacion</b>
+            <button type="button" onclick="cancelarFabPendiente(true)" style="background:none;border:1px solid #d4a373;border-radius:6px;color:#a87034;font-size:11px;padding:3px 8px;cursor:pointer;white-space:nowrap">Cancelar</button></div>
+            <div style="color:#8a6a4a;margin-top:3px">Elige el cliente y la forma de pago, y toca Registrar venta.</div>
+          </div>
           <!-- Pago -->
           <div><label>Medio de pago</label>
             <select id="sp" onchange="onPago()">
@@ -630,6 +638,17 @@ tr:hover td{background:#f8f9ff}
               <option value="SISTECREDITO+CREDICONTADO">Sistecredito + Credicontado</option>
               <option value="CREDICONTADO">Credicontado</option>
             </select>
+          </div>
+          <!-- FABRICACION: ABONO + SALDO AL ENTREGAR -->
+          <div id="fabbox" style="display:none;margin-top:10px">
+            <div style="background:#fff8ef;border:1.5px solid #d4a373;border-radius:10px;padding:12px">
+              <div style="font-size:11px;font-weight:700;color:#6b4420;margin-bottom:10px;text-transform:uppercase">Abono y saldo al entregar</div>
+              <div class="g2">
+                <div><label>Abono hoy $</label><input type="number" id="fab-abono" class="noup" value="0" oninput="calcFabAbono()"></div>
+                <div><label>Saldo al entregar $</label><input type="text" id="fab-saldo" readonly style="font-weight:700;color:#a87034"></div>
+              </div>
+              <div style="font-size:11px;color:#8a6a4a;margin-top:6px">El saldo queda en Cartera (Credicontado) hasta que el cliente lo pague. No pide referencias.</div>
+            </div>
           </div>
           <!-- SISTECREDITO+EFECTIVO wrap -->
           <div id="sefbox" style="display:none;margin-top:10px">
@@ -896,6 +915,18 @@ tr:hover td{background:#f8f9ff}
 </div>
 
 <!-- TAB HISTORIAL -->
+<div id="tab-fabricacion" class="sec">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+      <h2 style="margin:0">Fabricacion a medida</h2>
+      <button class="btn bgreen" onclick="abrirNuevaFab()" style="padding:10px 18px">+ Nueva fabricacion</button>
+    </div>
+    <div style="font-size:12px;color:#777;margin-bottom:12px;line-height:1.5">Muebles hechos a medida (closets, cocinas, mesas en RH...). Se registran como una venta, pero <b>no descuentan inventario</b>. Si el pago es de contado o abono + saldo al entregar, la venta y la ganancia cuentan en el Resumen <b>el dia que se entrega</b>; si es Sistecredito, Addi o Credicontado, cuentan de una vez.</div>
+    <div id="fab-filtros" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"></div>
+    <input type="text" id="fab-buscar" placeholder="Buscar por cliente o articulo..." oninput="renderFab()" class="noup" style="text-transform:none;margin-bottom:12px">
+    <div id="fab-lista"></div>
+  </div>
+</div>
 <div id="tab-historial" class="sec">
   <div class="card"><h2>Historial de ventas</h2>
     <input type="text" id="hist-search" placeholder="Buscar por nombre, articulo, fecha, pago..." oninput="renderHist()" class="noup" style="text-transform:none;margin-bottom:12px">
@@ -1943,6 +1974,30 @@ tr:hover td{background:#f8f9ff}
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn bgray" onclick="cm('m-lista-precios')" style="padding:9px 16px">Cancelar</button>
       <button class="btn bgreen" id="lp-btn" onclick="generarListaPrecios()" style="padding:9px 16px">Descargar PDF</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- NUEVA FABRICACION -->
+<div class="mb" id="m-fab">
+  <div class="md" style="max-width:480px">
+    <h3 id="fab-m-titulo">Nueva fabricacion</h3>
+    <input type="hidden" id="fab-edit-id">
+    <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px">
+      <div><label>Articulo <span style="color:#e74c3c">*</span></label><input type="text" id="fab-art" placeholder="Ej: CLOSET RH 2.40 x 2.10 WENGUE"></div>
+      <div><label>Medidas / detalles (opcional)</label><textarea id="fab-notas" rows="2" class="noup" style="text-transform:none;width:100%;resize:vertical" placeholder="Ej: 3 puertas, 4 cajones, manijas negras"></textarea></div>
+      <div class="g2" id="fab-precios-wrap">
+        <div><label>Precio de costo $ <span style="color:#e74c3c">*</span></label><input type="number" id="fab-costo" class="noup" placeholder="0" oninput="fabCalcGanancia()"></div>
+        <div><label>Precio de venta $ <span style="color:#e74c3c">*</span></label><input type="number" id="fab-precio" class="noup" placeholder="0" oninput="fabCalcGanancia()"></div>
+      </div>
+      <div id="fab-ganancia" style="font-size:12px;font-weight:600;color:#1e8449"></div>
+      <div><label>Fecha aproximada de entrega</label><input type="date" id="fab-entrega" class="noup"></div>
+    </div>
+    <div id="fab-m-nota" style="font-size:11px;color:#888;margin-bottom:12px;line-height:1.5">Al continuar, pasas a <b>Venta</b> con el mueble ya en el carrito para elegir el cliente y la forma de pago.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn bgray" onclick="cm('m-fab')" style="padding:9px 16px">Cancelar</button>
+      <button class="btn bgreen" id="fab-m-ok" onclick="guardarFab()" style="padding:9px 16px">Continuar al cobro</button>
     </div>
   </div>
 </div>
@@ -3117,6 +3172,15 @@ function onPago(){
     g('lopc').style.color='#aaa';
     ['rn1','ra1','rc1','rt1','rb1'].forEach(function(id){g(id).innerHTML='';});
   }
+  // Fabricacion: abono + saldo al entregar (por dentro es un Credicontado de 1 pago, sin referencias)
+  var fabA=pago==='FAB_ABONO';
+  var fabb=g('fabbox');if(fabb)fabb.style.display=fabA?'block':'none';
+  if(fabA){
+    g('lopc').textContent='(nombre, tel y barrio obligatorios)';
+    g('lopc').style.color='#e74c3c';
+    g('rn1').innerHTML=req;g('ra1').innerHTML='';g('rc1').innerHTML='';g('rt1').innerHTML=req;g('rb1').innerHTML=req;
+    calcFabAbono();
+  }
   if(cc)calcCC();if(isSCC)calcSCC();calc();
 }
 // ── CARRITO ──
@@ -4286,8 +4350,8 @@ function guardarEdicionVenta(){
   // articulo agregado o cantidad aumentada = sale del stock). Se hace una sola vez, aqui.
   var itemsViejos=ven[i].items&&ven[i].items.length?ven[i].items:[{art:(inv[ven[i].idx]&&inv[ven[i].idx].art)||ven[i].art,qty:ven[i].qty||1}];
   var cantPorArt={};
-  itemsViejos.forEach(function(it){cantPorArt[it.art]=(cantPorArt[it.art]||0)-(it.qty||1);});
-  items.forEach(function(it){cantPorArt[it.art]=(cantPorArt[it.art]||0)+(it.qty||1);});
+  itemsViejos.forEach(function(it){if(it.fab)return;cantPorArt[it.art]=(cantPorArt[it.art]||0)-(it.qty||1);});
+  items.forEach(function(it){if(it.fab)return;cantPorArt[it.art]=(cantPorArt[it.art]||0)+(it.qty||1);});
   var faltaStock=Object.keys(cantPorArt).filter(function(art){
     var dif=cantPorArt[art];if(dif<=0)return false;
     var a=inv.find(function(x){return x.art===art;});
@@ -4446,6 +4510,7 @@ function delVenta(i,artIdx,qty){
   // Restore stock by article name (safer than using stored index)
   if(v&&v.items){
     v.items.forEach(function(it){
+      if(it.fab)return; // fabricacion a medida: nunca estuvo en el inventario
       var artFound=inv.find(function(a){return a.art===it.art;});
       if(artFound){devolverALotes(artFound,it.lotes||[{id:null,costo:it.costoUnit!=null?it.costoUnit:(+artFound.costo||0),cant:it.qty||1}]);artFound.stk+=it.qty||1;}
     });
@@ -4472,6 +4537,7 @@ function delVenta(i,artIdx,qty){
 }
 
 function agregarAlCarrito(){
+  if(_fabPendiente){toast('Hay una fabricacion lista para cobrar. Registrala o cancelala antes de agregar otros articulos.',1);return;}
   var idx=parseInt(g('sa').value);
   if(isNaN(idx)||!inv[idx]){toast('Selecciona un articulo primero',1);return;}
   var a=inv[idx];
@@ -4518,6 +4584,7 @@ function renderCarrito(){
   }).join('');
 }
 function quitarDelCarrito(i){
+  if(carrito[i]&&carrito[i].fab){cancelarFabPendiente(false);return;}
   carrito.splice(i,1);
   renderCarrito();
   calcCC();calcSCC();
@@ -4581,6 +4648,11 @@ document.addEventListener('click',function(e){
 function regVenta(){
   if(sinConexionActiva()){toast('Sin conexion a internet. No se puede registrar esta venta en este momento.',1);return;}
   var pago=g('sp').value;
+  // Fabricacion "abono + saldo al entregar": se guarda como Credicontado de 1 pago, sin referencias
+  var fabAbono=pago==='FAB_ABONO';
+  if(fabAbono&&!_fabPendiente){toast('Esta forma de pago es solo para fabricaciones',1);return;}
+  if(fabAbono)pago='CREDICONTADO';
+  var esFab=!!_fabPendiente&&carrito.some(function(it){return it.fab;});
   var isSEF=pago==='SISTECREDITO+EFECTIVO';
   var isSCC=pago==='SISTECREDITO+CREDICONTADO';
   // Read mixed-payment values immediately before anything else
@@ -4590,20 +4662,25 @@ function regVenta(){
   var _sccCc=isSCC?(+(g('scc-cc')||{value:0}).value||0):0;
   var cr=['SISTECREDITO','ADDI','CREDICONTADO','SISTECREDITO+CREDICONTADO'].indexOf(pago)>=0;
   var cc=pago==='CREDICONTADO';
-  var ef=pago==='EFECTIVO'||isSEF;
+  var ef=pago==='EFECTIVO'||isSEF||fabAbono;
   // Verificar carrito
   if(!carrito.length){toast('Agrega al menos un articulo al carrito',1);return;}
   var total=carrito.reduce(function(s,it){return s+it.subtotal;},0);
-  var cuotas=cc?(+g('cc-cuotas').value||3):(isSCC?(+g('scc-cuotas').value||3):(cr?(+g('ic').value||3):0));
+  var cuotas=fabAbono?1:(cc?(+g('cc-cuotas').value||3):(isSCC?(+g('scc-cuotas').value||3):(cr?(+g('ic').value||3):0)));
   var nom=uv('inm'),ap=uv('iap'),ced=g('icc').value.trim(),tel=g('itel').value.trim(),bar=uv('ibar');
   var vend=g('sv').value||'Admin';
   var anonimo=pago==='EFECTIVO'&&g('vc-anonimo')&&g('vc-anonimo').checked;
   if(ef&&!anonimo&&(!nom||!tel||!bar)){toast('Nombre, telefono y barrio son obligatorios',1);return;}
   if(ef&&anonimo&&!nom){toast('El nombre es obligatorio',1);return;}
-  if(cr&&(!nom||!ap||!tel||!bar)){toast('Completa todos los datos del comprador',1);return;}
+  if(cr&&!fabAbono&&(!nom||!ap||!tel||!bar)){toast('Completa todos los datos del comprador',1);return;}
+  if(fabAbono){
+    var _abonoFab=+(g('fab-abono')||{value:0}).value||0;
+    if(_abonoFab<0||_abonoFab>total){toast('El abono no puede ser mayor que el total',1);return;}
+    if(_abonoFab>=total){toast('Si paga todo de una vez, elige Efectivo como forma de pago',1);return;}
+  }
   if(tel&&(tel.length!==10||tel.charAt(0)!=='3')){toast('El telefono debe tener 10 digitos y empezar por 3',1);return;}
   if(isSCC&&Math.abs(_sccSc+_sccCc-total)>1){toast('La suma de Sistecredito + Credicontado debe ser igual al total',1);return;}
-  if(cc||isSCC){
+  if((cc&&!fabAbono)||isSCC){
     if(!uv('r1n')||!g('r1t').value.trim()||!uv('r1b')){toast('Completa la referencia 1',1);return;}
     if(!uv('r2n')||!g('r2t').value.trim()||!uv('r2b')){toast('Completa la referencia 2',1);return;}
     var t1=g('r1t').value.trim(),t2=g('r2t').value.trim(),t3=g('r3t').value.trim();
@@ -4614,9 +4691,11 @@ function regVenta(){
   // Descontar stock de cada item del carrito
   for(var ci=0;ci<carrito.length;ci++){
     var cit=carrito[ci];
+    if(cit.fab)continue; // fabricacion a medida: no sale del inventario
     if(cit.qty>inv[cit.idx].stk){toast('Stock insuficiente para '+cit.art,1);return;}
   }
   carrito.forEach(function(cit){
+    if(cit.fab)return; // su costo es el que se escribio al crear la fabricacion
     var rl=tomarDeLotes(inv[cit.idx],cit.qty);
     cit.costoTotal=rl.total;cit.costoUnit=cit.qty?rl.total/cit.qty:0;cit.lotes=rl.usados;
     inv[cit.idx].stk-=cit.qty;
@@ -4624,6 +4703,7 @@ function regVenta(){
   // Si con esta venta se acabo el stock de un articulo en promocion, la promocion se termina sola
   var promosAgotadas=[];
   carrito.forEach(function(cit){
+    if(cit.fab)return;
     var aP=inv[cit.idx];
     if(aP&&aP.promo&&!((+aP.stk||0)>0)&&promosAgotadas.indexOf(aP.art)<0){
       promosAgotadas.push(aP.art);
@@ -4631,13 +4711,13 @@ function regVenta(){
       delete aP.promo;
     }
   });
-  var refs=(cc||isSCC)?[
+  var refs=((cc&&!fabAbono)||isSCC)?[
     {nom:uv('r1n'),tel:g('r1t').value.trim(),bar:uv('r1b')},
     {nom:uv('r2n'),tel:g('r2t').value.trim(),bar:uv('r2b')},
     {nom:uv('r3n'),tel:g('r3t').value.trim(),bar:uv('r3b')},
   ]:[];
-  var ccIni=cc?(+g('cc-ini').value||0):0;
-  var ccCuotas=cc?(+g('cc-cuotas').value||3):0;
+  var ccIni=fabAbono?(+g('fab-abono').value||0):(cc?(+g('cc-ini').value||0):0);
+  var ccCuotas=fabAbono?1:(cc?(+g('cc-cuotas').value||3):0);
   var ccSaldo=cc?Math.max(0,total-ccIni):0;
   var ccCval=(cc&&ccCuotas>0)?ccSaldo/ccCuotas:0;
   var sccIni=isSCC?(+g('scc-ini').value||0):0;
@@ -4645,7 +4725,7 @@ function regVenta(){
   var sccSaldo=isSCC?Math.max(0,_sccCc-sccIni):0;
   var sccCval=(isSCC&&sccCuotasN>0)?sccSaldo/sccCuotasN:0;
   var fechaHoy=fmtFechaDDMMYYYY();
-  var ci=cc?{cuotas:ccCuotas,inicial:ccIni,saldo:ccSaldo,cval:ccCval,fecha:g('cc-fecha').value}
+  var ci=cc?{cuotas:ccCuotas,inicial:ccIni,saldo:ccSaldo,cval:ccCval,fecha:fabAbono?((_fabPendiente&&_fabPendiente.entregaISO)||''):g('cc-fecha').value}
     :isSCC?{cuotas:sccCuotasN,inicial:sccIni,saldo:sccSaldo,cval:sccCval,fecha:g('scc-fecha').value}
     :null;
   var fecha=fmtFechaDDMMYYYY();
@@ -4691,6 +4771,11 @@ function regVenta(){
     hora:new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'}),ts:Date.now(),
     sefSc:isSEF?_sefSc:0,sefEf:isSEF?_sefEf:0,
     sccSc:isSCC?_sccSc:0,sccCc:isSCC?_sccCc:0};
+  if(esFab){
+    // Datos de la fabricacion (estado, entrega...) guardados en la misma venta
+    v.fab={estado:'fabricacion',art:_fabPendiente.art,notas:_fabPendiente.notas||'',costo:_fabPendiente.costo,precio:_fabPendiente.precio,
+      entregaISO:_fabPendiente.entregaISO||'',fechaEncargo:fecha,fechaEntrega:'',modo:fabAbono?'abono-entrega':''};
+  }
   ven.unshift(v);lv=v;
   // Libro contable automatico
   var pagoV2=pago;
@@ -4706,7 +4791,7 @@ function regVenta(){
   }else if(pagoV2==='SISTECREDITO+CREDICONTADO'){
     if(sccIni>0)addContableAuto(fechaVenta2,'Cuota inicial Credicontado (Sistecredito+Credicontado): '+artNombreV+(cNom?' — '+cNom:''),sccIni,0,'auto','',v.id);
   }
-  logActividad('Venta','Registro venta '+pago+': '+artNombre+' — '+fmt(total));
+  logActividad('Venta','Registro '+(esFab?'fabricacion ':'venta ')+(fabAbono?'ABONO + SALDO AL ENTREGAR':pago)+': '+artNombre+' — '+fmt(total));
   // Limpiar carrito
   carrito=[];renderCarrito();
   save();renderAll();showFac(v);
@@ -4725,6 +4810,7 @@ function regVenta(){
   var vcWrap=g('vc-buscar-wrap');if(vcWrap)vcWrap.style.display='block';
   limpiarFormVenta(false);
   calc();calcCC();calcSCC();
+  if(esFab){cancelarFabPendiente(false,true);var fa=g('fab-abono');if(fa)fa.value=0;toast('Fabricacion registrada');goTab('fabricacion',document.querySelector('.sitem[onclick*="fabricacion"]'));}
 }
 // Deja el formulario de venta listo para la siguiente (medio de pago en Efectivo, sin valores del pago anterior).
 // Con todo=true tambien vacia el carrito y los datos del comprador (al cerrar sesion).
@@ -4733,6 +4819,7 @@ function limpiarFormVenta(todo){
   var br=g('buscar-results');if(br)br.style.display='none';
   var pn=g('promo-nota');if(pn)pn.style.display='none';
   var sp=g('sp');if(sp&&sp.value!=='EFECTIVO'){sp.value='EFECTIVO';if(typeof onPago==='function')onPago();}
+  if(todo&&_fabPendiente)cancelarFabPendiente(false,true);
   if(todo){
     carrito=[];if(typeof renderCarrito==='function')renderCarrito();
     ['inm','iap','icc','itel','ibar','r1n','r1t','r1b','r2n','r2t','r2b','r3n','r3t','r3b','vc-buscar'].forEach(function(id){var el=g(id);if(el)el.value='';});
@@ -5712,7 +5799,7 @@ function renderHist(){
     return '<tr>'+
       '<td style="color:#aaa;font-size:10px">'+(ven.length-i)+'</td>'+
       '<td style="font-size:10px">'+v.fecha+'</td>'+
-      '<td style="font-weight:700">'+v.art+'</td>'+
+      '<td style="font-weight:700">'+v.art+(v.fab?' <span style="background:#fff3e6;color:#a87034;border:1px solid #e8c9a3;border-radius:10px;padding:1px 7px;font-size:9px;white-space:nowrap">&#128296; Fabricacion</span>':'')+'</td>'+
       '<td style="text-align:center">'+(v.qty||1)+'</td>'+
       '<td style="text-align:right;font-weight:700;color:#27ae60">'+fmt(v.total)+'</td>'+
       '<td>'+cl+'</td><td>'+v.vend+'</td>'+
@@ -6086,7 +6173,7 @@ function abrirDetalleRes(tipo,vendedorFiltro){
     return false;
   }
 
-  var venMes=ven.filter(function(v){return esMes(v.fecha,mes,anio);});
+  var venMes=ven.filter(function(v){return esMes(fechaResumenVenta(v),mes,anio);});
 
   // Filter by tipo — todo se normaliza como {v,montoMostrar,label}
   var filtradas=venMes.map(function(v){return{v:v,montoMostrar:v.total,label:v.pago};});
@@ -6291,7 +6378,7 @@ function renderMetas(){
   }else{
     tb.innerHTML=lista.map(function(u,i){
       var entry=(u.metas&&u.metas[key])||{meta:0,comision:0};
-      var vendido=ven.filter(function(v){return v.vend===u.nombre&&esMesM(v.fecha);}).reduce(function(s,v){return s+(v.total||0);},0);
+      var vendido=ven.filter(function(v){return v.vend===u.nombre&&esMesM(fechaResumenVenta(v));}).reduce(function(s,v){return s+(v.total||0);},0);
       var pct=entry.meta>0?Math.min(999,(vendido/entry.meta*100)):0;
       var colorPct=entry.meta<=0?'#aaa':pct>=100?'#27ae60':pct>=60?'#f39c12':'#e74c3c';
       var cumplio=entry.meta>0&&vendido>=entry.meta;
@@ -6386,7 +6473,7 @@ function renderResVendedor(MESES,hoy){
     var p=fecha.split('/');
     return p.length===3&&(+p[1]-1)===mesActual&&+p[2]===anioActual;
   }
-  var misVentas=ven.filter(function(v){return v.vend===currentUser.nombre&&esMesV(v.fecha);});
+  var misVentas=ven.filter(function(v){return v.vend===currentUser.nombre&&esMesV(fechaResumenVenta(v));});
   var total=misVentas.reduce(function(s,v){return s+(v.total||0);},0);
   var keyMes=claveMes(mesActual,anioActual);
   var entryMeta=(currentUser.metas&&currentUser.metas[keyMes])||{meta:0,comision:0};
@@ -6432,7 +6519,7 @@ function calcularGananciaNetaMes(mes,anio){
     var p=(normFechaGlobal(fecha)||fecha).split('/');
     return p.length===3&&(+p[1]-1)===mes&&+p[2]===anio;
   }
-  var ventasM=ven.filter(function(v){return enEsteMes(v.fecha);});
+  var ventasM=ven.filter(function(v){return enEsteMes(fechaResumenVenta(v));});
   var ganTotalM=ventasM.reduce(function(s,v){return s+gananciaDeVenta(v);},0);
   var gastosM=cont.filter(function(c){
     return restaDeGananciaNeta(c)&&enEsteMes(c.fecha);
@@ -6465,7 +6552,7 @@ function renderBalance3Meses(hoy){
     return p.length===3&&(+p[1]-1)===mes&&+p[2]===anio;
   }
   var datos=meses.map(function(m){
-    var ventasMes=ven.filter(function(v){return enMes(v.fecha,m.mes,m.anio);});
+    var ventasMes=ven.filter(function(v){return enMes(fechaResumenVenta(v),m.mes,m.anio);});
     var ventas=ventasMes.reduce(function(s,v){return s+(v.total||0);},0);
     var ganancia=ventasMes.reduce(function(s,v){return s+gananciaDeVenta(v);},0);
     return {label:m.label,ventas:ventas,ganancia:ganancia};
@@ -6501,7 +6588,7 @@ function renderCrecimientoNegocio(hoy){
     return p.length===3&&(+p[1]-1)===mes&&+p[2]===anio;
   }
   var datos=meses.map(function(m){
-    var ventasMes=ven.filter(function(v){return enMes(v.fecha,m.mes,m.anio);});
+    var ventasMes=ven.filter(function(v){return enMes(fechaResumenVenta(v),m.mes,m.anio);});
     var ventas=ventasMes.reduce(function(s,v){return s+(v.total||0);},0);
     var ganancia=ventasMes.reduce(function(s,v){return s+gananciaDeVenta(v);},0);
     return {mes:m.mes,anio:m.anio,label:m.label,ventas:ventas,ganancia:ganancia,ventasMes:ventasMes};
@@ -6540,7 +6627,7 @@ function renderCrecimientoNegocio(hoy){
   }
   var clientesMesActual=mesActualData.ventasMes.map(idCliente).filter(Boolean);
   var clientesUnicosMes=Array.from(new Set(clientesMesActual));
-  var clientesAntes=new Set(ven.filter(function(v){return !enMes(v.fecha,mesActualData.mes,mesActualData.anio);}).map(idCliente));
+  var clientesAntes=new Set(ven.filter(function(v){return !enMes(fechaResumenVenta(v),mesActualData.mes,mesActualData.anio);}).map(idCliente));
   var nuevos=clientesUnicosMes.filter(function(c){return !clientesAntes.has(c);});
   if(g('cre-clientes'))g('cre-clientes').textContent=nuevos.length+' de '+clientesUnicosMes.length;
   var pctEl=g('cre-clientes-pct');
@@ -6618,7 +6705,7 @@ function datosMesSalud(mes,anio){
     var p=(normFechaGlobal(f)||f).split('/');
     return p.length===3&&(+p[1]-1)===mes&&+p[2]===anio;
   }
-  var ventasM=ven.filter(function(v){return enMes(v.fecha);});
+  var ventasM=ven.filter(function(v){return enMes(fechaResumenVenta(v));});
   var vendido=ventasM.reduce(function(s,v){return s+(v.total||0);},0);
   var bruta=ventasM.reduce(function(s,v){return s+gananciaDeVenta(v);},0);
   var movs=cont.filter(function(c){return enMes(c.fecha);});
@@ -6725,7 +6812,7 @@ function renderSaludNegocio(mes,anio){
   var avisos=[];
   if(d.hayMovs&&d.neta<=0&&d.operativa>0&&d.equipo>0)avisos.push('Las ventas si cubrieron los gastos del dia a dia (quedaron '+fmt(d.operativa)+'), pero la inversion en herramientas y equipo ('+fmt(d.equipo)+') dejo el mes en '+plata(d.neta)+'.');
   if(d.hayMovs&&d.operativa<=0&&d.bruta>0)avisos.push('Los gastos del dia a dia ('+fmt(d.operativos)+') fueron mas que lo que dejaron las ventas ('+fmt(d.bruta)+'). Toca revisar gastos o vender mas.');
-  var contado=ven.filter(function(v){return enMes(v.fecha)&&v.pago==='EFECTIVO';}).reduce(function(s,v){return s+(v.total||0);},0);
+  var contado=ven.filter(function(v){return enMes(fechaResumenVenta(v))&&v.pago==='EFECTIVO';}).reduce(function(s,v){return s+(v.total||0);},0);
   if(d.vendido>0&&(d.vendido-contado)/d.vendido>=0.6&&cob.total>0)avisos.push('El '+Math.round((d.vendido-contado)/d.vendido*100)+'% de lo vendido fue a credito. Hoy te deben '+fmt(cob.total)+': cobrar a tiempo es lo mas importante.');
   var gastoRaro=cont.filter(function(c){return enMes(c.fecha)&&c.egr>=500000&&esGastoOperativo(c)&&['Arriendo','Salarios o Bonificacion'].indexOf(c.categoria)<0;}).sort(function(a,b){return b.egr-a.egr;})[0];
   if(gastoRaro)avisos.push('Hay un gasto grande de '+fmt(gastoRaro.egr)+' ("'+(gastoRaro.desc||'')+'") contado como gasto del dia a dia. Si fue compra de mercancia para vender, en Contable cambiale la categoria a "Compra de mercancia"; si fue un prestamo a un socio, a "Prestamos o adelantos a socios"; si fue para devolver un prestamo que le hicieron al negocio, a "Pago de prestamo recibido".');
@@ -6843,7 +6930,7 @@ function renderRes(){
     if(p.length===3)return (+p[1]-1)===m&&+p[2]===a;
     return false;
   }
-  var venMes=ven.filter(function(v){return esMes(v.fecha,mesActual,anioActual);});
+  var venMes=ven.filter(function(v){return esMes(fechaResumenVenta(v),mesActual,anioActual);});
 
   // Calcular metricas
   var tot=venMes.reduce(function(s,v){return s+v.total;},0);
@@ -6980,7 +7067,7 @@ function renderRes(){
     // Agrupar todas las ventas por mes/año
     var porMes={};
     ven.forEach(function(v){
-      var p=(v.fecha||'').split('/');
+      var p=(fechaResumenVenta(v)||'').split('/');
       if(p.length!==3)return;
       var key=(+p[1])+'/'+(+p[2]); // MM/YYYY normalizado como numero para evitar duplicados
       if(!porMes[key])porMes[key]={mes:+p[1]-1,anio:+p[2],n:0,ef:0,cc:0,sca:0,tot:0};
@@ -8142,6 +8229,7 @@ function delContable(i){
         // Restaurar stock
         if(ventaAEliminar.items){
           ventaAEliminar.items.forEach(function(it){
+            if(it.fab)return;
             var af=inv.find(function(a){return a.art===it.art;});
             if(af){devolverALotes(af,it.lotes||[{id:null,costo:it.costoUnit!=null?it.costoUnit:(+af.costo||0),cant:it.qty||1}]);af.stk+=it.qty||1;}
           });
@@ -9142,6 +9230,7 @@ function goTab(id,el){
   if(id==='carteraglobal')renderCarteraGlobal();
   if(id==='inventario'){switchInvView('stock');}
   if(id==='historial')renderHist();
+  if(id==='fabricacion')renderFab();
   if(id==='clientes')renderClientes();
 }
 
@@ -9395,6 +9484,157 @@ function generarListaPrecios(){
     if(btn){btn.disabled=false;btn.textContent='Descargar PDF';}
   },60);
 }
+
+// ══════════ FABRICACION A MEDIDA ══════════
+// Una fabricacion es una venta normal (mismos pagos, cartera, caja, comisiones) con v.fab = datos del pedido.
+// Sus renglones llevan fab:true y NO tocan el inventario.
+var _fabPendiente=null,_fabFiltro='activas';
+// Fecha con la que una venta cuenta en el Resumen. Las fabricaciones de contado o de "abono + saldo al entregar"
+// cuentan el dia que se ENTREGAN (antes no cuentan); las de Sistecredito, Addi o Credicontado, de una vez.
+function fechaResumenVenta(v){
+  if(v&&v.fab&&(v.pago==='EFECTIVO'||v.fab.modo==='abono-entrega')){
+    return v.fab.estado==='entregado'?(v.fab.fechaEntrega||v.fecha):null;
+  }
+  return v?v.fecha:null;
+}
+function fabCalcGanancia(){
+  var c=+g('fab-costo').value||0,p=+g('fab-precio').value||0,el=g('fab-ganancia');if(!el)return;
+  if(!p){el.textContent='';return;}
+  var gan=p-c;el.style.color=gan>=0?'#1e8449':'#c0392b';
+  el.textContent='Ganancia: '+fmt(gan)+(p?' ('+Math.round(gan/p*100)+'% de margen)':'');
+}
+function abrirNuevaFab(){
+  sv('fab-edit-id','');sv('fab-art','');sv('fab-notas','');sv('fab-costo','');sv('fab-precio','');sv('fab-entrega','');
+  g('fab-m-titulo').textContent='Nueva fabricacion';g('fab-m-ok').textContent='Continuar al cobro';
+  g('fab-precios-wrap').style.display='';g('fab-m-nota').style.display='';fabCalcGanancia();
+  g('m-fab').classList.add('open');
+  setTimeout(function(){var a=g('fab-art');if(a)a.focus();},60);
+}
+function abrirEditarFab(id){
+  var v=ven.find(function(x){return x.id===id;});if(!v||!v.fab)return;
+  sv('fab-edit-id',id);sv('fab-art',v.fab.art||v.art);sv('fab-notas',v.fab.notas||'');sv('fab-entrega',v.fab.entregaISO||'');
+  g('fab-m-titulo').textContent='Editar fabricacion';g('fab-m-ok').textContent='Guardar cambios';
+  // precio y costo se cambian desde Historial > Editar (para que la venta, la cartera y la caja queden cuadradas)
+  g('fab-precios-wrap').style.display='none';g('fab-ganancia').textContent='';g('fab-m-nota').style.display='none';
+  g('m-fab').classList.add('open');
+}
+function guardarFab(){
+  var id=g('fab-edit-id').value;
+  var art=uv('fab-art'),notas=(g('fab-notas').value||'').trim(),entrega=g('fab-entrega').value||'';
+  if(!art){toast('Escribe el nombre del articulo',1);return;}
+  if(id){
+    var v=ven.find(function(x){return x.id===id;});if(!v||!v.fab)return;
+    v.fab.notas=notas;v.fab.entregaISO=entrega;
+    logActividad('Fabricacion','Edito los datos de la fabricacion: '+(v.fab.art||v.art));
+    save();renderFab();cm('m-fab');toast('Fabricacion actualizada');return;
+  }
+  var costo=+g('fab-costo').value||0,precio=+g('fab-precio').value||0;
+  if(!(precio>0)){toast('Escribe el precio de venta',1);return;}
+  if(!(costo>0)){toast('Escribe el precio de costo',1);return;}
+  if(carrito.length&&!carrito.some(function(it){return it.fab;})){
+    if(!confirm('El carrito de Venta tiene articulos. Para registrar la fabricacion se va a vaciar. ¿Continuar?'))return;
+  }
+  _fabPendiente={art:art,notas:notas,costo:costo,precio:precio,entregaISO:entrega};
+  carrito=[{fab:true,idx:-1,art:art,qty:1,precio:precio,desc:0,subtotal:precio,costoTotal:costo,costoUnit:costo}];
+  var sp=g('sp');
+  if(sp&&!sp.querySelector('option[value="FAB_ABONO"]')){var o=document.createElement('option');o.value='FAB_ABONO';o.textContent='Abono + saldo al entregar';sp.insertBefore(o,sp.firstChild);}
+  if(sp){sp.value='FAB_ABONO';onPago();}
+  var fa=g('fab-abono');if(fa)fa.value=0;
+  var bn=g('fab-banner');if(bn)bn.style.display='block';
+  var bt=g('fab-banner-txt');if(bt)bt.innerHTML='&#128296; Fabricacion: '+art+' — '+fmt(precio);
+  renderCarrito();calcFabAbono();
+  cm('m-fab');
+  goTab('venta',document.querySelector('.sitem[onclick*="\'venta\'"]'));
+  setTimeout(function(){var b=g('fab-banner');if(b&&b.scrollIntoView)b.scrollIntoView({behavior:'smooth',block:'center'});},80);
+}
+function cancelarFabPendiente(preguntar,silencioso){
+  if(preguntar&&!confirm('¿Cancelar esta fabricacion? No se registra nada.'))return;
+  _fabPendiente=null;
+  carrito=carrito.filter(function(it){return !it.fab;});
+  var sp=g('sp');
+  if(sp){var o=sp.querySelector('option[value="FAB_ABONO"]');if(o){if(sp.value==='FAB_ABONO')sp.value='EFECTIVO';o.remove();}onPago();}
+  var bn=g('fab-banner');if(bn)bn.style.display='none';
+  renderCarrito();calcCC();calcSCC();
+  if(preguntar)toast('Fabricacion cancelada');
+}
+function calcFabAbono(){
+  var tot=carrito.reduce(function(s,it){return s+it.subtotal;},0);
+  var ab=+(g('fab-abono')||{value:0}).value||0;
+  var el=g('fab-saldo');if(el)el.value=fmt(Math.max(0,tot-ab));
+}
+function fabCambiarEstado(id,estado){
+  var v=ven.find(function(x){return x.id===id;});if(!v||!v.fab)return;
+  var nombre=v.fab.art||v.art;
+  if(estado==='entregado'){
+    var cuentaAhora=v.pago==='EFECTIVO'||v.fab.modo==='abono-entrega';
+    if(!confirm('¿Marcar "'+nombre+'" como ENTREGADO hoy?'+(cuentaAhora?'\n\nDesde hoy cuenta como venta y ganancia en el Resumen.':'')))return;
+    v.fab.estado='entregado';v.fab.fechaEntrega=fmtFechaDDMMYYYY();
+  }else if(estado==='listo'){
+    v.fab.estado='listo';
+  }else{
+    if(!confirm('¿Volver "'+nombre+'" a EN FABRICACION?'+(v.fab.estado==='entregado'?'\n\nSe quita la fecha de entrega.':'')))return;
+    v.fab.estado='fabricacion';v.fab.fechaEntrega='';
+  }
+  logActividad('Fabricacion','Cambio el estado de '+nombre+' a '+(estado==='entregado'?'ENTREGADO':estado==='listo'?'LISTO':'EN FABRICACION'));
+  save();renderFab();try{renderRes();}catch(e){}
+  toast(estado==='entregado'?'Fabricacion entregada':estado==='listo'?'Fabricacion lista para entregar':'Fabricacion en proceso');
+}
+function fabSaldo(v){try{return saldoPendienteVenta(v);}catch(e){return 0;}}
+function renderFab(){
+  var lista=g('fab-lista');if(!lista)return;
+  var fabs=ven.map(function(v,i){return {v:v,i:i};}).filter(function(x){return x.v&&x.v.fab;});
+  var cnt={activas:0,fabricacion:0,listo:0,entregado:0,todas:fabs.length};
+  fabs.forEach(function(x){var e=x.v.fab.estado||'fabricacion';cnt[e]=(cnt[e]||0)+1;if(e!=='entregado')cnt.activas++;});
+  var FIL=[['activas','Pendientes'],['fabricacion','&#128296; En fabricacion'],['listo','&#9989; Listas'],['entregado','&#128230; Entregadas'],['todas','Todas']];
+  g('fab-filtros').innerHTML=FIL.map(function(f){var on=_fabFiltro===f[0];
+    return '<button type="button" onclick="_fabFiltro=\''+f[0]+'\';renderFab()" style="border:1px solid '+(on?'#a87034':'#e2d5c3')+';background:'+(on?'#a87034':'#fff')+';color:'+(on?'#fff':'#6b4420')+';border-radius:20px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">'+f[1]+' ('+(cnt[f[0]]||0)+')</button>';}).join('');
+  var q=((g('fab-buscar')||{}).value||'').trim().toUpperCase();
+  var vis=fabs.filter(function(x){
+    var e=x.v.fab.estado||'fabricacion';
+    if(_fabFiltro==='activas'&&e==='entregado')return false;
+    if(['fabricacion','listo','entregado'].indexOf(_fabFiltro)>=0&&e!==_fabFiltro)return false;
+    if(q){var c=x.v.comprador||{};var t=((x.v.fab.art||x.v.art)+' '+(c.nombre||'')+' '+(c.apellido||'')+' '+(c.tel||'')+' '+(x.v.fab.notas||'')).toUpperCase();if(t.indexOf(q)<0)return false;}
+    return true;
+  });
+  if(!vis.length){lista.innerHTML='<div class="empty" style="padding:24px 0">'+(fabs.length?'No hay fabricaciones en este filtro':'Todavia no hay fabricaciones. Toca "+ Nueva fabricacion" para registrar la primera.')+'</div>';return;}
+  var verCosto=!esRolVendedor();
+  var EST={fabricacion:['&#128296; En fabricacion','#fff3e6','#a87034'],listo:['&#9989; Lista para entregar','#e9f7ef','#1e8449'],entregado:['&#128230; Entregada','#eef2f7','#4a5b6d']};
+  lista.innerHTML=vis.map(function(x){
+    var v=x.v,f=v.fab,e=f.estado||'fabricacion',st=EST[e]||EST.fabricacion,c=v.comprador||{};
+    var cl=[c.nombre,c.apellido].filter(Boolean).join(' ')||'Sin nombre';
+    var costo=costoExactoVenta(v),gan=0;try{gan=gananciaDeVenta(v);}catch(er){gan=v.total-costo;}
+    var saldo=esCredicontado(v)?fabSaldo(v):0;
+    var pagoTxt=f.modo==='abono-entrega'?'Abono + saldo al entregar':v.pago;
+    var abonado=v.total-saldo;
+    var atrasada=e!=='entregado'&&f.entregaISO&&f.entregaISO<hoyISO();
+    var acc='';
+    if(e==='fabricacion')acc+='<button class="btn bgreen" style="font-size:10px" onclick="fabCambiarEstado(\''+v.id+'\',\'listo\')">Marcar lista</button>';
+    if(e!=='entregado')acc+='<button class="btn bblue" style="font-size:10px" onclick="fabCambiarEstado(\''+v.id+'\',\'entregado\')">Marcar entregada</button>';
+    if(saldo>0&&getPerm('cuot-gest'))acc+='<button class="btn borg" style="font-size:10px" onclick="gestCuot('+x.i+')">Registrar pago</button>';
+    acc+='<button class="btn bgold" style="font-size:10px" onclick="showDet('+x.i+')">Ver venta</button>';
+    acc+='<button class="btn bgray" style="font-size:10px" onclick="abrirEditarFab(\''+v.id+'\')">Editar</button>';
+    if(e!=='fabricacion'&&!esRolVendedor())acc+='<button class="btn bgray" style="font-size:10px" onclick="fabCambiarEstado(\''+v.id+'\',\'fabricacion\')">Volver a fabricacion</button>';
+    return '<div style="border:1px solid #e2d5c3;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff">'+
+      '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">'+
+        '<div style="min-width:0;flex:1"><div style="font-weight:700;font-size:14px;color:#252627">'+(f.art||v.art)+'</div>'+
+          (f.notas?'<div style="font-size:11px;color:#8a7f72;margin-top:2px">'+f.notas+'</div>':'')+
+          '<div style="font-size:12px;color:#555;margin-top:4px">Cliente: <b>'+cl+'</b>'+(c.tel?' · '+c.tel:'')+'</div></div>'+
+        '<div style="text-align:right"><span style="display:inline-block;background:'+st[1]+';color:'+st[2]+';border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700">'+st[0]+'</span>'+
+          '<div style="font-size:11px;color:#888;margin-top:4px">Encargo: '+(f.fechaEncargo||v.fecha)+'</div>'+
+          (e==='entregado'?'<div style="font-size:11px;color:#4a5b6d">Entregada: '+(f.fechaEntrega||'-')+'</div>':(f.entregaISO?'<div style="font-size:11px;color:'+(atrasada?'#c0392b':'#888')+';font-weight:'+(atrasada?'700':'400')+'">Entrega aprox: '+fechaISOaCorta(f.entregaISO)+(atrasada?' (atrasada)':'')+'</div>':''))+
+        '</div>'+
+      '</div>'+
+      '<div style="display:flex;gap:16px;flex-wrap:wrap;font-size:12px;margin:10px 0;padding:8px 10px;background:#faf7f2;border-radius:8px">'+
+        '<span>Precio: <b>'+fmt(v.total)+'</b></span>'+
+        (verCosto?'<span>Costo: <b>'+fmt(costo)+'</b></span><span>Ganancia: <b style="color:'+(gan>=0?'#1e8449':'#c0392b')+'">'+fmt(gan)+'</b></span>':'')+
+        '<span>Pago: <b>'+pagoTxt+'</b></span>'+
+        (esCredicontado(v)?'<span>Abonado: <b style="color:#1e8449">'+fmt(abonado)+'</b></span><span>Debe: <b style="color:'+(saldo>0?'#c0392b':'#1e8449')+'">'+(saldo>0?fmt(saldo):'Pagado')+'</b></span>':'')+
+      '</div>'+
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">'+acc+'</div>'+
+    '</div>';
+  }).join('');
+}
+
 function cm(id){
   var el=document.getElementById(id);
   if(el)el.classList.remove('open');
