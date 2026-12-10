@@ -4498,9 +4498,9 @@ function guardarEdicionVenta(){
   logActividad('Venta','Edito venta: '+ven[i].art+' — '+fmt(ven[i].total));
   save();cm('medit-venta');renderAll();toast('Venta actualizada');
 }
-function delVenta(i,artIdx,qty){
+function delVenta(i,artIdx,qty,sinPreguntar){
   if(sinConexionActiva()){toast('Sin conexion a internet. No se puede realizar este movimiento en este momento.',1);return;}
-  if(!confirm('Eliminar esta venta? Se quitara tambien del libro contable, de cartera y de clientes, y el stock vuelve al inventario.'))return;
+  if(!sinPreguntar&&!confirm('Eliminar esta venta? Se quitara tambien del libro contable, de cartera y de clientes, y el stock vuelve al inventario.'))return;
   contGuardarEstado();
   var v=ven[i];
   var art=v?v.art:'';
@@ -9580,6 +9580,21 @@ function fabCambiarEstado(id,estado){
   toast(estado==='entregado'?'Fabricacion entregada':estado==='listo'?'Fabricacion lista para entregar':'Fabricacion en proceso');
 }
 function fabSaldo(v){try{return saldoPendienteVenta(v);}catch(e){return 0;}}
+function fabEliminar(id){
+  var i=ven.findIndex(function(v){return v&&v.id===id;});
+  if(i<0||!ven[i].fab){toast('No se encontro la fabricacion',1);return;}
+  var v=ven[i],c=v.comprador||{},cl=[c.nombre,c.apellido].filter(Boolean).join(' ');
+  if(!confirm('Eliminar la fabricacion "'+(v.fab.art||v.art)+'"'+(cl?' de '+cl:'')+'?\n\nSe borra de Fabricacion, Historial, Cartera, Caja/Contable (abonos y pagos), Clientes y Resumen. El inventario no se toca.'))return;
+  var cliId=v.clienteId,fechaV=v.fecha,n0=ven.length;
+  delVenta(i,-1,0,true);
+  if(ven.length<n0&&cliId){
+    // Si el cliente se creo con esta fabricacion y no tiene otras compras, tambien se quita de Clientes
+    var cli=clientes.find(function(x){return x.id===cliId;});
+    var otras=ven.some(function(x){return x.clienteId===cliId;});
+    if(cli&&!otras&&cli.fechaRegistro===fechaV){clientes=clientes.filter(function(x){return x.id!==cliId;});save();renderClientes();}
+  }
+  renderFab();
+}
 function renderFab(){
   var lista=g('fab-lista');if(!lista)return;
   var fabs=ven.map(function(v,i){return {v:v,i:i};}).filter(function(x){return x.v&&x.v.fab;});
@@ -9614,6 +9629,7 @@ function renderFab(){
     acc+='<button class="btn bgold" style="font-size:10px" onclick="showDet('+x.i+')">Ver venta</button>';
     acc+='<button class="btn bgray" style="font-size:10px" onclick="abrirEditarFab(\''+v.id+'\')">Editar</button>';
     if(e!=='fabricacion'&&!esRolVendedor())acc+='<button class="btn bgray" style="font-size:10px" onclick="fabCambiarEstado(\''+v.id+'\',\'fabricacion\')">Volver a fabricacion</button>';
+    if(getPerm('his-edit'))acc+='<button class="btn bred" style="font-size:10px" onclick="fabEliminar(\''+v.id+'\')">Eliminar</button>';
     return '<div style="border:1px solid #e2d5c3;border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fff">'+
       '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">'+
         '<div style="min-width:0;flex:1"><div style="font-weight:700;font-size:14px;color:#252627">'+(f.art||v.art)+'</div>'+
